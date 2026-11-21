@@ -9,6 +9,25 @@ from decimal import Decimal
 import re
 
 
+NAME_REGEX = re.compile(r"^[a-zA-ZÀ-ÿ\s\'-.]+$")
+
+
+def is_valid_name(name: str) -> bool:
+    """Validates that a name contains only letters, spaces, hyphens, or apostrophes (no numbers)."""
+    if not name or not isinstance(name, str):
+        return False
+    cleaned = name.strip()
+    if len(cleaned) < 2 or len(cleaned) > 50:
+        return False
+    if any(c.isdigit() for c in cleaned):
+        return False
+    if not NAME_REGEX.match(cleaned):
+        return False
+    if sum(1 for c in cleaned if c.isalpha()) < 2:
+        return False
+    return True
+
+
 class Employee:
     """
     Represents an employee within the enterprise system.
@@ -85,21 +104,10 @@ class Employee:
         """Calculates total annual gross salary."""
         return float(self._monthly_income * 12)
 
-    @classmethod
-    def is_valid_name(cls, name: str) -> bool:
+    @staticmethod
+    def is_valid_name(name: str) -> bool:
         """Validates that a name contains only letters, spaces, hyphens, or apostrophes (no numbers)."""
-        if not name or not isinstance(name, str):
-            return False
-        cleaned = name.strip()
-        if len(cleaned) < 2 or len(cleaned) > 50:
-            return False
-        if any(c.isdigit() for c in cleaned):
-            return False
-        if not cls.NAME_REGEX.match(cleaned):
-            return False
-        if sum(1 for c in cleaned if c.isalpha()) < 2:
-            return False
-        return True
+        return is_valid_name(name)
 
     def validate(self) -> bool:
         """Validates all business constraints for an Employee instance."""
