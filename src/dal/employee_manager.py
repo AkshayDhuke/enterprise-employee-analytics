@@ -29,7 +29,11 @@ class EmployeeManager(BaseManager):
         if not employee.employee_number:
             max_num_query = "SELECT MAX(employee_id) FROM employees;"
             max_id = self.execute_scalar(max_num_query) or 0
-            employee.employee_number = f"EMP-{max_id + 1:05d}"
+            candidate_num = f"EMP-{max_id + 1:05d}"
+            while self.execute_scalar("SELECT 1 FROM employees WHERE employee_number = :num LIMIT 1;", {"num": candidate_num}):
+                max_id += 1
+                candidate_num = f"EMP-{max_id + 1:05d}"
+            employee.employee_number = candidate_num
 
         insert_sql = """
             INSERT INTO employees (
@@ -249,8 +253,36 @@ class EmployeeManager(BaseManager):
                 """), {"emp_id": employee_id}).mappings().fetchone()
 
                 if not current:
-                    self.logger.warning("No current DW record found for emp #%s", employee_id)
-                    raise RuntimeError(f"No current Dim_Employee record for employee_id={employee_id}")
+                    self.logger.warning("No active Dim_Employee record found for emp #%s, attempting recovery", employee_id)
+                    any_version = conn.execute(text("""
+                        SELECT employee_sk, employee_number, full_name, gender, age,
+                               education_field, years_at_company, hire_date, version
+                        FROM Dim_Employee
+                        WHERE employee_id = :emp_id
+                        ORDER BY version DESC LIMIT 1;
+                    """), {"emp_id": employee_id}).mappings().fetchone()
+                    if any_version:
+                        current = dict(any_version)
+                    else:
+                        oltp_emp = self.execute_query("""
+                            SELECT employee_number, first_name, last_name,
+                                   gender, age, education_field, years_at_company, hire_date
+                            FROM employees WHERE employee_id = :emp_id;
+                        """, {"emp_id": employee_id})
+                        if oltp_emp:
+                            e_info = oltp_emp[0]
+                            current = {
+                                "employee_number": e_info.get("employee_number") or f"EMP-{employee_id:05d}",
+                                "full_name": f"{e_info.get('first_name', '')} {e_info.get('last_name', '')}".strip() or "Employee",
+                                "gender": e_info.get("gender") or "Other",
+                                "age": e_info.get("age") or 30,
+                                "education_field": e_info.get("education_field") or "Computer Science",
+                                "years_at_company": e_info.get("years_at_company") or 0,
+                                "hire_date": str(e_info.get("hire_date") or eff_date),
+                                "version": 0,
+                            }
+                        else:
+                            raise RuntimeError(f"Employee #{employee_id} not found in database.")
 
                 new_version = int(current["version"]) + 1
 

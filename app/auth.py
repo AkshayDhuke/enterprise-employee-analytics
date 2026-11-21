@@ -20,7 +20,7 @@ _HASH_ALGORITHM = "sha256"
 
 def require_hr(role: str) -> None:
     """Reject write operations unless the authenticated user has the HR role."""
-    if role != "hr":
+    if not role or str(role).strip().lower() != "hr":
         raise PermissionError("Only HR users may add or update records.")
 
 

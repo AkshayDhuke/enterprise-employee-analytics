@@ -82,10 +82,10 @@ class DataProvider:
         self.db.close_all()
         # Create fresh instance with new parameters
         self.db = DatabaseConnection(user=user, password=password, host=host, port=port)
-        self.analytics_dal = AnalyticsManager()
-        self.employee_dal = EmployeeManager()
-        self.project_dal = ProjectManager()
-        self.review_dal = ReviewManager()
+        self.analytics_dal = AnalyticsManager(user=user, password=password, host=host, port=port)
+        self.employee_dal = EmployeeManager(user=user, password=password, host=host, port=port)
+        self.project_dal = ProjectManager(user=user, password=password, host=host, port=port)
+        self.review_dal = ReviewManager(user=user, password=password, host=host, port=port)
         
         status = self.db.test_connections()
         self._is_live = bool(status.get("oltp") and status.get("dw"))

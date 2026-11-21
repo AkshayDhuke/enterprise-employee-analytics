@@ -44,8 +44,8 @@ def render_review_mgmt_view(provider: DataProvider):
                     review_cycle = st.selectbox("Evaluation Cycle *", ["Annual Review", "Mid-Year Review", "Q1 Review", "Q2 Review", "Q3 Review", "Q4 Review"])
                     perf_rating = st.slider("Performance Rating (1=Low, 5=Exemplary) *", min_value=1.0, max_value=5.0, value=4.0, step=0.1)
                 with col2:
-                    satisfaction = st.select_slider("Job Satisfaction (1-5)", options=[1, 2, 3, 4, 5], value=4)
-                    wlb = st.select_slider("Work-Life Balance (1-5)", options=[1, 2, 3, 4, 5], value=3)
+                    satisfaction = st.select_slider("Job Satisfaction (1-4)", options=[1, 2, 3, 4], value=4)
+                    wlb = st.select_slider("Work-Life Balance (1-4)", options=[1, 2, 3, 4], value=3)
                     training_times = st.number_input("Training Hours / Sessions Last Year", min_value=0, max_value=20, value=3)
 
                 comments = st.text_area("Reviewer Feedback & Development Goals", placeholder="Demonstrated strong technical leadership and cross-functional collaboration...")

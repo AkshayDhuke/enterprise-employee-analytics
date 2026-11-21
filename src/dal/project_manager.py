@@ -28,6 +28,9 @@ class ProjectManager(BaseManager):
         if not project.project_code:
             max_id = self.execute_scalar("SELECT MAX(project_id) FROM projects;") or 0
             dept_code = f"PRJ-{project.department_id:02d}-{max_id + 1:04d}"
+            while self.execute_scalar("SELECT 1 FROM projects WHERE project_code = :code LIMIT 1;", {"code": dept_code}):
+                max_id += 1
+                dept_code = f"PRJ-{project.department_id:02d}-{max_id + 1:04d}"
             project.project_code = dept_code
 
         insert_sql = """

@@ -73,8 +73,9 @@ def main():
     with st.sidebar:
         st.markdown(f"## {APP_ICON} {APP_TITLE}")
         st.caption(APP_SUBTITLE)
+        user_role = str(user.get("role", "")).strip().lower()
         st.write(f"Signed in as **{user['full_name']}**")
-        st.caption("HR" if user["role"] == "hr" else "Read-only")
+        st.caption("HR" if user_role == "hr" else "Read-only")
         if st.button("Sign out", use_container_width=True):
             del st.session_state["current_user"]
             st.rerun()
@@ -101,7 +102,7 @@ def main():
         st.divider()
 
         # Page Navigation (Simple 2-Module Selection)
-        pages = PAGES if user["role"] == "hr" else {
+        pages = PAGES if user_role == "hr" else {
             "analytics_dashboard": PAGES["analytics_dashboard"],
             "read_only_data": "📚 Organization Data (Read-only)",
         }
@@ -120,7 +121,7 @@ def main():
     if selected_page_key == "analytics_dashboard":
         render_analytics_dashboard(provider)
     elif selected_page_key == "data_entry_module":
-        render_data_entry_module(provider, user["role"])
+        render_data_entry_module(provider, user_role)
     elif selected_page_key == "read_only_data":
         render_read_only_data(provider)
 

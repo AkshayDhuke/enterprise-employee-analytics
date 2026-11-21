@@ -16,7 +16,7 @@ from src.entities.employee import Employee
 
 
 def render_data_entry_module(provider: DataProvider, actor_role: str):
-    if actor_role != "hr":
+    if not actor_role or str(actor_role).strip().lower() != "hr":
         st.error("Only HR users can add or update organization records.")
         return
 
@@ -93,7 +93,13 @@ def render_data_entry_module(provider: DataProvider, actor_role: str):
                         new_id = provider.create_employee(payload, actor_role=actor_role)
                         st.success(f"🎉 Employee **{fn_clean} {ln_clean}** successfully onboarded! (Employee ID: `{new_id}`)")
                     except Exception as ex:
-                        st.error(f"Failed to onboard employee: {ex}")
+                        err_str = str(ex)
+                        if "Duplicate entry" in err_str and "email" in err_str:
+                            st.error(f"❌ An employee with email '{em_clean}' already exists in the system.")
+                        elif "Duplicate entry" in err_str and "employee_number" in err_str:
+                            st.error("❌ Employee number collision occurred. Please retry to generate a fresh number.")
+                        else:
+                            st.error(f"❌ Failed to onboard employee: {ex}")
 
     # -------------------------------------------------------------------------
     # TAB 2: Update Employee Department (Triggers SCD Type 2)
@@ -175,17 +181,21 @@ def render_data_entry_module(provider: DataProvider, actor_role: str):
                     update_btn = st.form_submit_button("🚀 Apply Transfer / Promotion (Trigger SCD Type 2)", use_container_width=True)
 
                     if update_btn:
-                        success = provider.update_employee_scd2(
-                            employee_id=selected_emp_id,
-                            new_dept_id=new_dept_id,
-                            new_role=new_role,
-                            new_salary=float(new_salary),
-                            new_level=new_level,
-                            actor_role=actor_role,
-                            effective_date=date.today(),
-                        )
-                        if success:
-                            st.success(f"✨ Successfully triggered SCD Type 2 update! Department set to **{new_dept_name}** at **${new_salary:,.2f}/mo**.")
+                        try:
+                            success = provider.update_employee_scd2(
+                                employee_id=selected_emp_id,
+                                new_dept_id=new_dept_id,
+                                new_role=new_role,
+                                new_salary=float(new_salary),
+                                new_level=new_level,
+                                actor_role=actor_role,
+                                effective_date=date.today(),
+                            )
+                            if success:
+                                st.success(f"✨ Successfully triggered SCD Type 2 update! Department set to **{new_dept_name}** at **${new_salary:,.2f}/mo**.")
+                                st.rerun()
+                        except Exception as ex:
+                            st.error(f"❌ Failed to execute SCD Type 2 update: {ex}")
 
                 # Show SCD Type 2 Audit Trail Table
                 st.markdown("##### SCD Type 2 Historical Audit Trail for this Employee:")
@@ -222,12 +232,14 @@ def render_data_entry_module(provider: DataProvider, actor_role: str):
 
             proj_btn = st.form_submit_button("📁 Create Project", use_container_width=True)
             if proj_btn:
-                if not proj_code or not proj_name:
+                code_clean = proj_code.strip()
+                name_clean = proj_name.strip()
+                if not code_clean or not name_clean:
                     st.error("Please provide both Project Code and Project Name.")
                 else:
                     payload = {
-                        "project_code": proj_code.strip(),
-                        "project_name": proj_name.strip(),
+                        "project_code": code_clean,
+                        "project_name": name_clean,
                         "department_id": dept_id,
                         "priority": priority,
                         "status": status,
@@ -235,8 +247,15 @@ def render_data_entry_module(provider: DataProvider, actor_role: str):
                         "start_date": str(start_date),
                         "end_date": str(end_date),
                     }
-                    new_proj_id = provider.create_project(payload, actor_role=actor_role)
-                    st.success(f"🎉 Project **{proj_name}** (`{proj_code}`) created successfully! (Project ID: `{new_proj_id}`)")
+                    try:
+                        new_proj_id = provider.create_project(payload, actor_role=actor_role)
+                        st.success(f"🎉 Project **{name_clean}** (`{code_clean}`) created successfully! (Project ID: `{new_proj_id}`)")
+                    except Exception as ex:
+                        err_str = str(ex)
+                        if "Duplicate entry" in err_str and "project_code" in err_str:
+                            st.error(f"❌ A project with code '{code_clean}' already exists. Please choose a unique Project Code.")
+                        else:
+                            st.error(f"❌ Failed to create project: {ex}")
 
     # -------------------------------------------------------------------------
     # TAB 4: Submit Performance Review
@@ -284,7 +303,10 @@ def render_data_entry_module(provider: DataProvider, actor_role: str):
                         "training_times_last_year": int(training_times),
                         "reviewer_comments": reviewer_notes.strip(),
                     }
-                    new_rev_id = provider.submit_review(payload, actor_role=actor_role)
-                    st.success(f"🎉 Performance Review successfully recorded for Employee #{rev_emp_id}! (Review ID: `{new_rev_id}`)")
+                    try:
+                        new_rev_id = provider.submit_review(payload, actor_role=actor_role)
+                        st.success(f"🎉 Performance Review successfully recorded for Employee #{rev_emp_id}! (Review ID: `{new_rev_id}`)")
+                    except Exception as ex:
+                        st.error(f"❌ Failed to submit performance review: {ex}")
         else:
             st.warning("No employees found to review.")
